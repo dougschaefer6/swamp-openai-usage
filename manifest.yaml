@@ -16,3 +16,7 @@ labels:
   - monitoring
 models:
   - openai-usage/usage.ts
+
+# Resolve models, workflows and skills relative to this manifest (repo-root layout).
+paths:
+  base: manifest
