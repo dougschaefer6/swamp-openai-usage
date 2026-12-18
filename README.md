@@ -10,12 +10,12 @@ day-by-day breakdown, optionally grouped and filtered by project, model, API
 key, cost line item, or background completion window.
 
 This targets the OpenAI platform (`platform.openai.com`), not Azure OpenAI,
-Bedrock, or Vertex — for those, see `@webframp/ai-usage`.
+Bedrock, or Vertex; for those, see `@webframp/ai-usage`.
 
 ## Prerequisite: an Admin key
 
 OpenAI gates usage and cost behind the **`api.usage.read`** scope. A standard
-project key (`sk-proj-...`) used for completions **cannot** read usage — it
+project key (`sk-proj-...`) used for completions **cannot** read usage, as it
 returns `403 ... missing scopes: api.usage.read`. You need an **Admin key**
 (`sk-admin-...`):
 
@@ -33,11 +33,14 @@ returns `403 ... missing scopes: api.usage.read`. You need an **Admin key**
 
 ## Methods
 
+The extension has three methods, split by what the Organization API measures:
+completion tokens, the other usage types, and dollars.
+
 | Method        | What it returns                                                                                                                            |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `usage`       | Completion token usage — input, output, and total tokens, prompt-cache reads and writes, and request counts, totals and a daily breakdown. |
-| `usageByType` | Usage from one of ten other endpoints — a quantity in that type's unit plus request counts where reported, by day.                         |
-| `costs`       | Spend in USD — total and a daily breakdown.                                                                                                |
+| `usage`       | Completion token usage: input, output, and total tokens, prompt-cache reads and writes, and request counts, totals and a daily breakdown.  |
+| `usageByType` | Usage from one of ten other endpoints: a quantity in that type's unit plus request counts where reported, by day.                          |
+| `costs`       | Spend in USD: total and a daily breakdown.                                                                                                 |
 
 All default to **month-to-date**. Pass `startDate` (`YYYY-MM-DD`) or `days`
 (look-back window) to change the period. The period is capped at 2,900 days
@@ -132,15 +135,15 @@ OpenAI labels each result `2h`, `8h`, or `unlabeled` when no known window
 applies. `unlabeled` does not mean Standard traffic, and Batch's 24h window is
 not part of this grouping.
 
-They are sent to the API as repeated query parameters (`group_by`,
+The `groupBy` values and filters are sent to the API as repeated query parameters (`group_by`,
 `project_ids`, `models`). Filters work with or without grouping; filtered totals
 cover only the matching projects or models.
 
 When grouped, each `daily` entry gains a `groups` array holding that day's
 per-group figures, and the result gains `groupBy` (echoing the request) and a
 top-level `groups` array that rolls each group up over the whole period, largest
-first. Group keys are stored camelCase — `projectId`, `model`, `apiKeyId`,
-`lineItem`, `completionWindow`, `vectorStoreId`, `contextLevel` — and are `null`
+first. Group keys are stored camelCase (`projectId`, `model`, `apiKeyId`,
+`lineItem`, `completionWindow`, `vectorStoreId`, `contextLevel`) and are `null`
 where the API did not attribute a result (for example usage with no project).
 
 ```bash
@@ -158,7 +161,9 @@ can reference them by CEL.
 
 ## Testing attestation
 
-Verified live against a production OpenAI organization:
+I verified the extension live against a production OpenAI organization, and
+where the test organization had no activity to return, I fell back to mocked
+unit tests. The live checks were these:
 
 - `usage` and `costs` return month-to-date token totals and USD spend with
   correct daily buckets, and both fail with a clear, actionable error when
@@ -170,7 +175,7 @@ Verified live against a production OpenAI organization:
   `code_interpreter_sessions`, `vector_stores`, `decisions`, and `embeddings`,
   and it rejected an unsupported `groupBy` locally before any request.
 
-Covered by mocked unit tests only:
+These are covered by mocked unit tests only:
 
 - How `usageByType` parses non-zero results for those six types, because the
   test organization had no activity on them, and the remaining types
